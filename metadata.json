@@ -1,0 +1,6 @@
+{
+  "name": "SunSmart Nigeria",
+  "description": "Mobile-native AI solar companion. Find your ideal setup, calculate savings, and get reliable power with voice and chat commands.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
