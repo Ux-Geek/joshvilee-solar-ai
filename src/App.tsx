@@ -44,7 +44,9 @@ const MOCK_PRODUCTS: ProductSetup[] = [
     tier: 'Budget',
     inverterKva: 1.5,
     batteryCount: 1,
-    panelCount: 2
+    panelCount: 2,
+    description: 'Perfect for small apartments or shops. Reliable backup for essential devices without breaking the bank.',
+    image: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?q=80&w=800&auto=format&fit=crop'
   },
   {
     id: 'p2',
@@ -55,7 +57,9 @@ const MOCK_PRODUCTS: ProductSetup[] = [
     tier: 'Smart',
     inverterKva: 3.5,
     batteryCount: 2,
-    panelCount: 6
+    panelCount: 6,
+    description: 'Our most popular setup. Designed to keep a modern home running through extended outages with smart lithium efficiency.',
+    image: 'https://images.unsplash.com/photo-1548332903-ae355559bb49?q=80&w=800&auto=format&fit=crop'
   },
   {
     id: 'p3',
@@ -66,7 +70,9 @@ const MOCK_PRODUCTS: ProductSetup[] = [
     tier: 'Premium',
     inverterKva: 5,
     batteryCount: 4,
-    panelCount: 12
+    panelCount: 12,
+    description: 'Total independence. Power everything from ACs to heavy appliances indefinitely. The ultimate energy solution.',
+    image: 'https://images.unsplash.com/photo-1580619305218-8423a7ef79b4?q=80&w=800&auto=format&fit=crop'
   }
 ];
 
@@ -429,7 +435,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
             key="chat"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex-1 flex flex-col relative"
+            className="flex-1 h-full flex flex-col relative min-h-0"
           >
              <header className="p-6 pt-12 flex items-center justify-between border-b border-slate-50 bg-white sticky top-0 z-30">
                <div className="flex items-center gap-3">
@@ -447,7 +453,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                <button onClick={() => setStep('hook')} className="text-slate-400 hover:text-brand-navy"><RefreshCcw className="w-5 h-5"/></button>
              </header>
 
-             <div ref={scrollRef} className="flex-1 p-6 space-y-6 overflow-y-auto no-scrollbar pb-32">
+             <div ref={scrollRef} className="flex-1 p-6 space-y-6 overflow-y-auto pb-48 min-h-0 scroll-smooth">
                 {messages.map(m => (
                   <div key={m.id} className="space-y-4">
                     <div className={m.role === 'user' ? 'chat-bubble-user-artistic' : 'chat-bubble-ai-artistic'}>
@@ -500,7 +506,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                              <button 
                                onClick={() => {
                                  setSelectedProduct(product);
-                                 setStep('checkout');
+                                 setStep('detail');
                                }}
                                className="w-full bg-brand-navy text-white font-bold py-4 rounded-2xl shadow-lg shadow-brand-navy/10 hover:bg-black transition-all"
                              >
@@ -567,6 +573,126 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
           </motion.div>
         )}
 
+        {/* Product Detail Page (E-commerce Style) */}
+        {step === 'detail' && selectedProduct && (
+          <motion.div 
+            key="detail"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="flex-1 flex flex-col bg-white overflow-y-auto no-scrollbar"
+          >
+             {/* Header Overlay */}
+             <div className="fixed top-0 left-0 right-0 p-6 flex justify-between items-center z-50 mix-blend-difference">
+                <button 
+                  onClick={() => setStep('chat')}
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-white bg-black/20 backdrop-blur-md"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="flex gap-4">
+                  <button className="w-10 h-10 rounded-full flex items-center justify-center text-white bg-black/20 backdrop-blur-md">
+                    <Share2 className="w-4 h-4" />
+                  </button>
+                </div>
+             </div>
+
+             {/* Main Image Stage */}
+             <div className="relative h-[65vh] w-full bg-slate-100 flex items-center justify-center overflow-hidden">
+                <motion.img 
+                  initial={{ scale: 1.1 }}
+                  animate={{ scale: 1 }}
+                  transition={{ duration: 1.5 }}
+                  src={selectedProduct.image} 
+                  alt={selectedProduct.name}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent pointer-events-none"></div>
+                
+                {/* Product Meta Badge */}
+                <div className="absolute bottom-12 left-8">
+                   <div className="flex items-center gap-2 mb-2">
+                     <div className="flex text-yellow-400">
+                        {[1,2,3,4,5].map(s => <Star key={s} className="w-3 h-3 fill-current" />)}
+                     </div>
+                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">4.9 (12 reviews)</span>
+                   </div>
+                   <h2 className="text-4xl font-black text-brand-navy tracking-tighter">{selectedProduct.name}</h2>
+                </div>
+             </div>
+
+             {/* Content Partition */}
+             <div className="px-8 pb-32 -mt-8 relative z-10">
+                <div className="flex justify-between items-baseline mb-8">
+                   <p className="text-3xl font-black text-brand-navy">₦{(selectedProduct.price / 1000).toFixed(0)}k</p>
+                   <span className="text-xs font-black text-slate-400 uppercase tracking-widest">In Stock, Ships in 24h</span>
+                </div>
+
+                <div className="space-y-8">
+                   <div>
+                      <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">The Insight</h4>
+                      <p className="text-slate-600 font-medium leading-relaxed">
+                        {selectedProduct.description}
+                      </p>
+                   </div>
+
+                   {/* Components Grid (Like Rains Color Selection) */}
+                   <div>
+                      <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Setup Configuration</h4>
+                      <div className="grid grid-cols-3 gap-3">
+                         <div className="flex flex-col gap-2 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <Zap className="w-5 h-5 text-brand-green" />
+                            <div className="space-y-0.5">
+                               <p className="text-[8px] font-bold text-slate-400 uppercase">Inverter</p>
+                               <p className="text-xs font-black text-brand-navy">{selectedProduct.inverterKva} KVA</p>
+                            </div>
+                         </div>
+                         <div className="flex flex-col gap-2 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <Battery className="w-5 h-5 text-brand-green" />
+                            <div className="space-y-0.5">
+                               <p className="text-[8px] font-bold text-slate-400 uppercase">Batteries</p>
+                               <p className="text-xs font-black text-brand-navy">{selectedProduct.batteryCount} Units</p>
+                            </div>
+                         </div>
+                         <div className="flex flex-col gap-2 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <Sun className="w-5 h-5 text-brand-green" />
+                            <div className="space-y-0.5">
+                               <p className="text-[8px] font-bold text-slate-400 uppercase">Solar Panels</p>
+                               <p className="text-xs font-black text-brand-navy">{selectedProduct.panelCount} Units</p>
+                            </div>
+                         </div>
+                      </div>
+                   </div>
+
+                   <div>
+                      <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Included Installations</h4>
+                      <ul className="space-y-3">
+                         {['Certified Technician Install', 'Smart Monitoring App', '2-Year Waranty', 'Circuit Protection'].map(inc => (
+                           <li key={inc} className="flex items-center gap-3 text-xs font-bold text-brand-navy">
+                              <CheckCircle2 className="w-4 h-4 text-brand-green" />
+                              {inc}
+                           </li>
+                         ))}
+                      </ul>
+                   </div>
+                </div>
+             </div>
+
+             {/* Sticky Footer Action */}
+             <div className="fixed bottom-0 left-0 right-0 p-6 bg-white/80 backdrop-blur-xl border-t border-slate-100 flex gap-4 z-50">
+                <button className="w-14 h-14 bg-slate-50 border border-slate-100 flex items-center justify-center rounded-2xl text-brand-navy active:scale-95 transition-all">
+                   <Clock className="w-6 h-6" />
+                </button>
+                <button 
+                  onClick={() => setStep('checkout')}
+                  className="flex-1 bg-brand-navy text-white text-sm font-black uppercase tracking-widest rounded-2xl shadow-2xl shadow-brand-navy/20 active:scale-95 transition-all"
+                >
+                  Configure My Order
+                </button>
+             </div>
+          </motion.div>
+        )}
+
         {/* Checkout Modal / Bottom Sheet */}
         {step === 'checkout' && selectedProduct && (
           <motion.div 
@@ -582,7 +708,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                 <div className="w-10"></div>
              </header>
 
-             <div className="flex-1 overflow-y-auto p-8 space-y-8 pb-32">
+             <div className="flex-1 overflow-y-auto p-8 space-y-8 pb-32 min-h-0">
                 <div className="bg-slate-50 rounded-3xl p-6 flex justify-between items-center">
                    <div>
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Your Selection</p>

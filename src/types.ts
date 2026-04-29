@@ -4,6 +4,7 @@ export type AppStep =
   | 'ques1' | 'ques2' | 'ques3' | 'ques4' | 'ques5'
   | 'analyzing' 
   | 'chat'
+  | 'detail'
   | 'checkout'
   | 'success';
 
@@ -33,6 +34,8 @@ export interface ProductSetup {
   inverterKva: number;
   batteryCount: number;
   panelCount: number;
+  description: string;
+  image: string;
 }
 
 export interface ChatMessage {
