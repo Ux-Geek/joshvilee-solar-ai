@@ -1,12 +1,39 @@
 
 export type AppStep = 
+  | 'splash'
+  | 'home'
   | 'hook' 
   | 'ques1' | 'ques2' | 'ques3' | 'ques4' | 'ques5'
   | 'analyzing' 
   | 'chat'
   | 'detail'
   | 'checkout'
-  | 'success';
+  | 'success'
+  | 'profile'
+  | 'orders'
+  | 'saved'
+  | 'notifications'
+  | 'support'
+  | 'savings';
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  onboardingCompleted: boolean;
+  savingsToDate: number;
+}
+
+export interface Order {
+  id: string;
+  productId: string;
+  productName: string;
+  status: 'Confirmed' | 'Preparing' | 'Out for Delivery' | 'Delivered' | 'Ready for Pickup';
+  date: string;
+  total: number;
+  qrCode: string;
+}
 
 export interface OnboardingAnswers {
   location: string;

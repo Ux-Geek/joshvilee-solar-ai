@@ -21,23 +21,38 @@ import {
   Info,
   MapPin,
   CreditCard,
-  Package,
-  Share2,
-  Star,
-  Clock,
+  Bell,
+  Settings,
+  History,
+  Heart,
+  User,
+  Home as HomeIcon,
+  HelpCircle,
+  TrendingDown,
+  Phone,
+  QrCode,
+  Download,
+  Share,
+  ShoppingBag,
+  LogOut,
+  ChevronLeft,
   X,
-  Plus,
-  Minus
+  Star,
+  Share2,
+  Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { processSolarQuery } from './services/geminiService';
-import { ChatMessage, OnboardingAnswers, AppStep, ProductSetup } from './types';
+import { ChatMessage, OnboardingAnswers, AppStep, ProductSetup, Order, UserProfile } from './types';
+
+// New Mock Categories for discovery
+const CATEGORY_TABS = ['For Home', 'For Business', 'Appliance Specific'];
 
 // Mock Products for the recommendation
 const MOCK_PRODUCTS: ProductSetup[] = [
   {
     id: 'p1',
-    name: 'Smart Home Basic',
+    name: 'LightStart Setup',
     price: 850000,
     backupTime: '6-8 hrs',
     powers: ['Lights', 'Fan', 'TV', 'Laptop'],
@@ -50,7 +65,7 @@ const MOCK_PRODUCTS: ProductSetup[] = [
   },
   {
     id: 'p2',
-    name: 'Home Power Pro',
+    name: 'HomeFlow Package',
     price: 1850000,
     backupTime: '12-18 hrs',
     powers: ['Fridge', 'TV', 'Fans', 'Microwave'],
@@ -63,7 +78,7 @@ const MOCK_PRODUCTS: ProductSetup[] = [
   },
   {
     id: 'p3',
-    name: 'Full Home Premium',
+    name: 'PowerMax Home',
     price: 4500000,
     backupTime: '24+ hrs',
     powers: ['AC', 'Freezer', 'Cooker', 'Full Home'],
@@ -77,7 +92,7 @@ const MOCK_PRODUCTS: ProductSetup[] = [
 ];
 
 export default function App() {
-  const [step, setStep] = useState<AppStep>('hook');
+  const [step, setStep] = useState<AppStep>('splash');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -91,8 +106,43 @@ export default function App() {
   });
   const [analysisText, setAnalysisText] = useState('Checking historical bills...');
   const [selectedProduct, setSelectedProduct] = useState<ProductSetup | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile>({
+    name: 'Reiss',
+    email: 'reiss@example.com',
+    phone: '08123456789',
+    address: '123 Victoria Island, Lagos',
+    onboardingCompleted: false,
+    savingsToDate: 45000
+  });
+  const [orders, setOrders] = useState<Order[]>([
+    {
+      id: 'ORD-7721',
+      productId: 'p2',
+      productName: 'HomeFlow Package',
+      status: 'Preparing',
+      date: '24 Oct 2026',
+      total: 1850000,
+      qrCode: 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=ORD-7721'
+    }
+  ]);
+  const [savedSetups, setSavedSetups] = useState<ProductSetup[]>([]);
+  const [activeTab, setActiveTab] = useState('Home');
 
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Splash Screen Timer
+  useEffect(() => {
+    if (step === 'splash') {
+      const timer = setTimeout(() => {
+        if (userProfile.onboardingCompleted) {
+          setStep('home');
+        } else {
+          setStep('hook');
+        }
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [step]);
 
   // Scroll to bottom of chat
   useEffect(() => {
@@ -232,7 +282,10 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
             
             <div className="space-y-4 pb-12">
               <button 
-                onClick={() => setStep('ques1')}
+                onClick={() => {
+                  setStep('ques1');
+                  setUserProfile(prev => ({ ...prev, onboardingCompleted: true }));
+                }}
                 className="btn-primary-mobile group"
               >
                 Start Smart Check
@@ -356,6 +409,499 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
              >
                Continue
              </button>
+          </motion.div>
+        )}
+
+        {/* Splash Screen */}
+        {step === 'splash' && (
+          <motion.div 
+            key="splash"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="flex-1 flex flex-col items-center justify-center bg-brand-navy"
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="w-20 h-20 bg-brand-green rounded-[2rem] flex items-center justify-center shadow-2xl shadow-brand-green/30"
+            >
+              <Zap className="w-10 h-10 text-white fill-current" />
+            </motion.div>
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.3, duration: 0.6 }}
+              className="mt-8 text-center"
+            >
+              <h2 className="text-2xl font-black text-white tracking-tighter">SunSmart</h2>
+              <p className="text-brand-green/60 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Nigeria Energy</p>
+            </motion.div>
+            <div className="absolute bottom-12">
+               <div className="w-1 h-1 bg-brand-green rounded-full animate-bounce"></div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Home Screen (Return User) */}
+        {step === 'home' && (
+          <motion.div 
+            key="home"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex-1 flex flex-col pb-24"
+          >
+            <header className="px-6 pt-12 pb-6 flex justify-between items-center bg-white sticky top-0 z-40">
+               <div>
+                  <h1 className="text-xl font-black text-brand-navy">Good evening, {userProfile.name} ⚡</h1>
+                  <p className="text-xs font-bold text-slate-400">Your savings: ₦{userProfile.savingsToDate.toLocaleString()}</p>
+               </div>
+               <button onClick={() => setStep('notifications')} className="relative w-10 h-10 bg-slate-50 rounded-2xl flex items-center justify-center">
+                  <Bell className="w-5 h-5 text-brand-navy" />
+                  <div className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></div>
+               </button>
+            </header>
+
+            <div className="flex-1 overflow-y-auto no-scrollbar px-6 space-y-8 pb-12">
+               {/* Activity Cards */}
+               <div className="grid grid-cols-2 gap-4">
+                  <button 
+                    onClick={() => setStep('savings')}
+                    className="p-5 bg-brand-green/10 rounded-3xl text-left space-y-3"
+                  >
+                     <div className="w-8 h-8 bg-brand-green rounded-xl flex items-center justify-center text-white">
+                        <TrendingDown className="w-4 h-4" />
+                     </div>
+                     <div>
+                        <p className="text-[10px] font-black text-brand-green uppercase tracking-widest">Savings Flow</p>
+                        <p className="text-lg font-black text-brand-navyTracking-tight">₦45k Total</p>
+                     </div>
+                  </button>
+                  <button 
+                    onClick={() => setStep('orders')}
+                    className="p-5 bg-brand-navy/5 rounded-3xl text-left space-y-3"
+                  >
+                     <div className="w-8 h-8 bg-brand-navy rounded-xl flex items-center justify-center text-white">
+                        <ShoppingBag className="w-4 h-4" />
+                     </div>
+                     <div>
+                        <p className="text-[10px] font-black text-brand-navy uppercase tracking-widest">My Orders</p>
+                        <p className="text-lg font-black text-brand-navy tracking-tight">1 Active</p>
+                     </div>
+                  </button>
+               </div>
+
+               {/* Continue Assessment (The conversion recoverer) */}
+               <motion.div 
+                 whileTap={{ scale: 0.98 }}
+                 onClick={() => setStep('chat')}
+                 className="p-6 bg-brand-navy rounded-3xl text-white relative overflow-hidden group"
+               >
+                  <div className="relative z-10 flex items-center justify-between">
+                     <div className="max-w-[70%]">
+                        <p className="text-[10px] font-black text-brand-green uppercase tracking-widest mb-1">Pick up where you left</p>
+                        <h3 className="text-xl font-black mb-2">Continue Your Assessment</h3>
+                        <p className="text-xs text-white/60 font-medium">Your solar matches are still waiting for you ⚡</p>
+                        <button className="mt-4 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-brand-green">
+                           Open Assessment <ArrowRight className="w-3 h-3" />
+                        </button>
+                     </div>
+                     <div className="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center group-hover:rotate-12 transition-transform">
+                        <MessageSquare className="w-8 h-8 text-white" />
+                     </div>
+                  </div>
+                  <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+                     <Zap className="w-32 h-32" />
+                  </div>
+               </motion.div>
+
+               {/* Discovery Catalog Tabs */}
+               <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                     <h2 className="text-lg font-black text-brand-navy">Power Solutions</h2>
+                     <button className="text-[10px] font-black text-slate-400 uppercase border-b border-slate-200">View All</button>
+                  </div>
+                  
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar py-2">
+                     {CATEGORY_TABS.map(tab => (
+                       <button 
+                         key={tab}
+                         onClick={() => setActiveTab(tab)}
+                         className={`px-6 py-3 rounded-2xl font-black uppercase tracking-widest text-[10px] whitespace-nowrap transition-all ${activeTab === tab ? 'bg-brand-navy text-white shadow-lg' : 'bg-slate-50 text-slate-400'}`}
+                       >
+                         {tab}
+                       </button>
+                     ))}
+                  </div>
+
+                  <div className="grid gap-6">
+                     {MOCK_PRODUCTS.slice(0, 2).map(product => (
+                       <div 
+                         key={product.id}
+                         onClick={() => { setSelectedProduct(product); setStep('detail'); }}
+                         className="flex gap-4 p-4 bg-white border border-slate-100 rounded-3xl shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all active:scale-[0.98]"
+                       >
+                          <div className="w-24 h-24 bg-slate-100 rounded-2xl overflow-hidden flex-shrink-0">
+                             <img src={product.image} className="w-full h-full object-cover" />
+                          </div>
+                          <div className="flex-1 py-1">
+                             <p className="text-[8px] font-black text-brand-green uppercase tracking-widest mb-1">{product.tier} Tier</p>
+                             <h4 className="font-black text-brand-navy mb-1">{product.name}</h4>
+                             <p className="text-xs text-slate-400 font-medium line-clamp-2 leading-relaxed mb-1">{product.description}</p>
+                             <p className="font-black text-brand-navy">₦{(product.price/1000).toLocaleString()}k</p>
+                          </div>
+                       </div>
+                     ))}
+                  </div>
+               </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Profile Screen */}
+        {step === 'profile' && (
+          <motion.div 
+            key="profile"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex-1 flex flex-col pb-24"
+          >
+            <header className="px-6 pt-12 pb-6 border-b border-slate-50 bg-white">
+               <h1 className="text-2xl font-black text-brand-navy">My Account</h1>
+            </header>
+            
+            <div className="flex-1 overflow-y-auto no-scrollbar">
+               {/* User Info */}
+               <div className="p-8 flex flex-col items-center border-b border-slate-50">
+                  <div className="w-20 h-20 bg-brand-navy rounded-[2.5rem] flex items-center justify-center text-white text-3xl font-black mb-4">
+                     {userProfile.name[0]}
+                  </div>
+                  <h3 className="text-xl font-black text-brand-navy">{userProfile.name} ⚡</h3>
+                  <p className="text-slate-400 font-bold text-xs uppercase tracking-widest mt-1">Lagos, Nigeria</p>
+               </div>
+
+               {/* Profile Links */}
+               <div className="p-6 space-y-8">
+                  <div className="space-y-4">
+                     <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Activities</h4>
+                     <div className="space-y-2">
+                        {[
+                           { icon: ShoppingBag, label: 'My Orders', target: 'orders', color: 'text-blue-500' },
+                           { icon: Heart, label: 'Saved Setups', target: 'saved', color: 'text-rose-500' },
+                           { icon: History, label: 'Past Assessments', target: 'analytics', color: 'text-amber-500' },
+                           { icon: TrendingDown, label: 'Savings Dashboard', target: 'savings', color: 'text-brand-green' }
+                        ].map((link, idx) => (
+                           <button 
+                             key={idx}
+                             onClick={() => setStep(link.target as any)}
+                             className="w-full flex items-center justify-between p-4 bg-slate-50 rounded-2xl active:bg-slate-100 transition-colors"
+                           >
+                              <div className="flex items-center gap-4">
+                                 <link.icon className={`w-5 h-5 ${link.color}`} />
+                                 <span className="font-black text-brand-navy text-sm uppercase tracking-widest">{link.label}</span>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-slate-300" />
+                           </button>
+                        ))}
+                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                     <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2">Support & Info</h4>
+                     <div className="space-y-2">
+                        {[
+                           { icon: MessageSquare, label: 'Contact Support', target: 'support', color: 'text-emerald-500' },
+                           { icon: User, label: 'Referral Program', target: 'referral', color: 'text-purple-500' },
+                           { icon: Settings, label: 'App Settings', target: 'settings', color: 'text-slate-500' }
+                        ].map((link, idx) => (
+                           <button 
+                             key={idx}
+                             onClick={() => setStep(link.target as any)}
+                             className="w-full flex items-center justify-between p-4 bg-slate-50 rounded-2xl active:bg-slate-100 transition-colors"
+                           >
+                              <div className="flex items-center gap-4">
+                                 <link.icon className={`w-5 h-5 ${link.color}`} />
+                                 <span className="font-black text-brand-navy text-sm uppercase tracking-widest">{link.label}</span>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-slate-300" />
+                           </button>
+                        ))}
+                     </div>
+                  </div>
+
+                  <button className="w-full p-4 flex items-center gap-4 text-rose-500 font-black text-sm uppercase tracking-widest">
+                     <LogOut className="w-5 h-5" />
+                     Logout Account
+                  </button>
+               </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Orders List Screen */}
+        {step === 'orders' && (
+          <motion.div 
+            key="orders"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex-1 flex flex-col pb-24"
+          >
+            <header className="px-6 pt-12 pb-6 border-b border-slate-50 bg-white flex items-center gap-4">
+               <button onClick={() => setStep('profile')} className="p-2 -ml-2 text-brand-navy hover:bg-slate-50 rounded-xl">
+                  <ChevronLeft className="w-6 h-6" />
+               </button>
+               <h1 className="text-2xl font-black text-brand-navy">Order Tracking</h1>
+            </header>
+
+            <div className="flex-1 overflow-y-auto no-scrollbar p-6 space-y-6">
+               {orders.length === 0 ? (
+                 <div className="flex-1 flex flex-col items-center justify-center pt-24 text-center opacity-40">
+                    <ShoppingBag className="w-16 h-16 mb-4" />
+                    <p className="font-black text-brand-navy uppercase tracking-widest">No active orders</p>
+                 </div>
+               ) : (
+                 orders.map(order => (
+                   <div 
+                     key={order.id}
+                     className="p-6 bg-white border-2 border-slate-100 rounded-3xl space-y-6 shadow-xl shadow-slate-900/5"
+                   >
+                      <div className="flex justify-between items-start">
+                         <div>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{order.id} • {order.date}</p>
+                            <h3 className="text-lg font-black text-brand-navy">{order.productName}</h3>
+                         </div>
+                         <div className="px-3 py-1 bg-brand-green/10 text-brand-green text-[10px] font-black uppercase tracking-widest rounded-full">
+                            {order.status}
+                         </div>
+                      </div>
+
+                      {/* Progress Tracker UI */}
+                      <div className="relative pt-8 pb-12">
+                         <div className="absolute top-1/2 left-0 right-0 h-1 bg-slate-100 -translate-y-1/2"></div>
+                         <div className="absolute top-1/2 left-0 w-1/4 h-1 bg-brand-green -translate-y-1/2"></div>
+                         <div className="flex justify-between relative z-10 -top-1">
+                            {['Confirmed', 'Preparing', 'Shipped', 'Delivered'].map((s, idx) => (
+                              <div key={s} className="flex flex-col items-center gap-2">
+                                 <div className={`w-3 h-3 rounded-full ${idx <= 1 ? 'bg-brand-green' : 'bg-slate-200'}`}></div>
+                                 <span className={`text-[8px] font-black uppercase tracking-tighter ${idx <= 1 ? 'text-brand-green' : 'text-slate-300'}`}>{s}</span>
+                              </div>
+                            ))}
+                         </div>
+                      </div>
+
+                      <div className="pt-6 border-t border-slate-50 flex items-center justify-between">
+                         <div className="flex items-center gap-8">
+                            <button className="flex flex-col items-center gap-1 group">
+                               <div className="p-3 bg-slate-50 rounded-2xl text-brand-navy group-active:scale-95 transition-all">
+                                  <QrCode className="w-5 h-5" />
+                                </div>
+                                <span className="text-[8px] font-black uppercase text-slate-400">QR Code</span>
+                            </button>
+                            <button className="flex flex-col items-center gap-1 group">
+                               <div className="p-3 bg-slate-50 rounded-2xl text-brand-navy group-active:scale-95 transition-all">
+                                  <Download className="w-5 h-5" />
+                                </div>
+                                <span className="text-[8px] font-black uppercase text-slate-400">Invoice</span>
+                            </button>
+                            <button className="flex flex-col items-center gap-1 group">
+                               <div className="p-3 bg-slate-50 rounded-2xl text-brand-navy group-active:scale-95 transition-all">
+                                  <Phone className="w-5 h-5" />
+                                </div>
+                                <span className="text-[8px] font-black uppercase text-slate-400">Support</span>
+                            </button>
+                         </div>
+                         <div className="h-full border-l border-slate-50 pl-6 flex flex-col items-center justify-center group opacity-20 cursor-not-allowed">
+                            <Share className="w-5 h-5 text-slate-400" />
+                            <span className="text-[8px] font-black uppercase text-slate-400 mt-1">Share</span>
+                         </div>
+                      </div>
+
+                      <div className="flex flex-col items-center pt-8">
+                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Pickup Code</p>
+                         <div className="p-4 bg-white border border-slate-100 rounded-3xl shadow-lg">
+                            <img src={order.qrCode} alt="Pickup QR" className="w-32 h-32" />
+                            <p className="mt-3 text-center text-sm font-black text-brand-navy font-mono">228-990</p>
+                         </div>
+                      </div>
+                   </div>
+                 ))
+               )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Support Screen */}
+        {step === 'support' && (
+           <motion.div 
+            key="support"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex-1 flex flex-col bg-slate-50"
+          >
+             <header className="p-6 pt-12 flex items-center justify-between bg-white border-b border-slate-100">
+                <button onClick={() => setStep('profile')} className="text-brand-navy"><ChevronLeft className="w-6 h-6"/></button>
+                <h2 className="text-lg font-black text-brand-navy">Support Center</h2>
+                <div className="w-6"></div>
+             </header>
+
+             <div className="p-6 space-y-6">
+                <div className="p-8 bg-brand-navy rounded-3xl text-white text-center space-y-4 shadow-2xl shadow-brand-navy/20">
+                   <div className="w-16 h-16 bg-brand-green rounded-2xl flex items-center justify-center mx-auto">
+                      <Zap className="w-8 h-8 fill-current" />
+                   </div>
+                   <h3 className="text-xl font-black">Need a Solar Expert?</h3>
+                   <p className="text-sm text-white/60 font-medium">Our team is active daily from 8am to 8pm.</p>
+                   <div className="flex gap-3">
+                      <button className="flex-1 bg-brand-green py-4 rounded-2xl text-white font-black uppercase tracking-widest text-[11px] shadow-lg shadow-green-500/20 active:scale-95 transition-all">Chat Now</button>
+                      <button className="flex-1 bg-white/10 py-4 rounded-2xl text-white font-black uppercase tracking-widest text-[11px] active:scale-95 transition-all">Call Team</button>
+                   </div>
+                </div>
+
+                <div className="grid gap-4">
+                   <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Other Options</h4>
+                   {[
+                      { icon: MessageSquare, label: 'Official WhatsApp', sub: 'Instant responses', color: 'bg-green-500' },
+                      { icon: HelpCircle, label: 'Frequently Asked', sub: 'Find answers fast', color: 'bg-blue-500' },
+                      { icon: Phone, label: 'Request Call Back', sub: 'Expert consult', color: 'bg-slate-500' }
+                   ].map((item, idx) => (
+                      <button key={idx} className="w-full flex items-center justify-between p-5 bg-white border border-slate-100 rounded-3xl active:bg-slate-50 transition-colors">
+                         <div className="flex items-center gap-4">
+                            <div className={`w-10 h-10 ${item.color} rounded-xl flex items-center justify-center text-white`}>
+                               <item.icon className="w-5 h-5" />
+                            </div>
+                            <div className="text-left">
+                               <p className="font-black text-brand-navy text-sm uppercase tracking-widest">{item.label}</p>
+                               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{item.sub}</p>
+                            </div>
+                         </div>
+                         <ChevronRight className="w-4 h-4 text-slate-300" />
+                      </button>
+                   ))}
+                </div>
+             </div>
+          </motion.div>
+        )}
+
+        {/* Saved Setups Screen */}
+        {step === 'saved' && (
+          <motion.div 
+            key="saved"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex-1 flex flex-col pb-24"
+          >
+            <header className="px-6 pt-12 pb-6 border-b border-slate-50 bg-white flex items-center gap-4">
+               <button onClick={() => setStep('profile')} className="p-2 -ml-2 text-brand-navy hover:bg-slate-50 rounded-xl">
+                  <ChevronLeft className="w-6 h-6" />
+               </button>
+               <h1 className="text-2xl font-black text-brand-navy">Saved Power Plans</h1>
+            </header>
+
+            <div className="flex-1 overflow-y-auto no-scrollbar p-6">
+               {savedSetups.length === 0 ? (
+                 <div className="flex-1 flex flex-col items-center justify-center pt-24 text-center opacity-40">
+                    <Heart className="w-16 h-16 mb-4 text-rose-500" />
+                    <p className="font-black text-brand-navy uppercase tracking-widest">No plans saved yet</p>
+                    <button onClick={() => setStep('chat')} className="mt-4 text-xs font-black text-brand-green uppercase tracking-widest border-b border-brand-green">Explore Matches</button>
+                 </div>
+               ) : (
+                 <div className="grid gap-6">
+                    {savedSetups.map(product => (
+                       <div 
+                         key={product.id}
+                         onClick={() => { setSelectedProduct(product); setStep('detail'); }}
+                         className="p-6 bg-white border-2 border-slate-50 rounded-3xl space-y-4"
+                       >
+                          <div className="flex justify-between items-start">
+                             <h3 className="text-lg font-black text-brand-navy">{product.name}</h3>
+                             <button 
+                               onClick={(e) => { 
+                                 e.stopPropagation(); 
+                                 setSavedSetups(prev => prev.filter(p => p.id !== product.id)); 
+                               }}
+                               className="text-rose-500"
+                             >
+                                <Heart className="w-5 h-5 fill-current" />
+                             </button>
+                          </div>
+                          <div className="flex gap-4">
+                             <div className="w-20 h-20 bg-slate-100 rounded-2xl overflow-hidden">
+                                <img src={product.image} className="w-full h-full object-cover" />
+                             </div>
+                             <div className="flex-1 justify-center flex flex-col">
+                                <p className="text-xl font-black text-brand-navy">₦{(product.price/1000).toLocaleString()}k</p>
+                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{product.backupTime} Backup</p>
+                             </div>
+                          </div>
+                       </div>
+                    ))}
+                 </div>
+               )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Savings Tracker Screen */}
+        {step === 'savings' && (
+           <motion.div 
+            key="savings"
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex-1 flex flex-col pt-12 pb-24"
+          >
+             <header className="px-6 pb-6 flex items-center gap-4">
+                <button onClick={() => setStep('home')} className="p-2 -ml-2 text-brand-navy hover:bg-slate-50 rounded-xl">
+                   <ChevronLeft className="w-6 h-6" />
+                </button>
+                <h1 className="text-xl font-black text-brand-navy">Power Savings</h1>
+             </header>
+
+             <div className="px-6 space-y-8 overflow-y-auto no-scrollbar">
+                <div className="p-8 bg-brand-green rounded-[3rem] text-white text-center shadow-2xl shadow-green-500/30">
+                   <p className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-2">Total Savings to Date</p>
+                   <h2 className="text-4xl font-black tracking-tighter mb-1">₦{userProfile.savingsToDate.toLocaleString()}</h2>
+                   <p className="text-xs font-bold text-white/50">Compared to monthly generator use</p>
+                </div>
+
+                <div className="space-y-4">
+                   <h3 className="font-black text-brand-navy uppercase tracking-widest text-xs ml-1">Monthly Trend</h3>
+                   <div className="p-6 bg-slate-50 rounded-3xl space-y-6">
+                      <div className="flex items-end justify-between h-32 px-4">
+                         {[35, 65, 45, 85, 55, 95].map((h, i) => (
+                           <div key={i} className="flex flex-col items-center gap-2 flex-1">
+                              <motion.div 
+                                initial={{ height: 0 }} 
+                                animate={{ height: `${h}%` }}
+                                transition={{ delay: i * 0.1, duration: 1 }}
+                                className={`w-3 rounded-full ${i === 5 ? 'bg-brand-green shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-brand-navy/10'}`}
+                              />
+                              <span className="text-[8px] font-black text-slate-400">M{i+1}</span>
+                           </div>
+                         ))}
+                      </div>
+                      <div className="pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-center">
+                         <div>
+                            <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Grid Use</p>
+                            <p className="text-lg font-black text-brand-navy">-82%</p>
+                         </div>
+                         <div>
+                            <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Fuel Spend</p>
+                            <p className="text-lg font-black text-brand-green">-100%</p>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="p-6 bg-brand-navy rounded-3xl text-white flex items-center justify-between">
+                   <div className="space-y-1">
+                      <h4 className="text-sm font-black uppercase tracking-widest">Share Your Report</h4>
+                      <p className="text-[10px] text-white/50 font-medium">Show your friends how much you saved.</p>
+                   </div>
+                   <button className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center active:scale-95 transition-all">
+                      <Share2 className="w-5 h-5 text-brand-green" />
+                   </button>
+                </div>
+             </div>
           </motion.div>
         )}
 
@@ -580,7 +1126,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="flex-1 flex flex-col bg-white overflow-y-auto no-scrollbar"
+            className="flex-1 overflow-y-auto min-h-0 bg-white"
           >
              {/* Header Overlay */}
              <div className="fixed top-0 left-0 right-0 p-6 flex justify-between items-center z-50 mix-blend-difference">
@@ -634,6 +1180,27 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                       <p className="text-slate-600 font-medium leading-relaxed">
                         {selectedProduct.description}
                       </p>
+                   </div>
+
+                   {/* Why this setup? Built trust */}
+                   <div className="p-6 bg-brand-green/5 border border-brand-green/10 rounded-3xl space-y-4">
+                      <h4 className="text-[10px] font-black text-brand-green uppercase tracking-widest flex items-center gap-2">
+                        <Sparkles className="w-3 h-3" /> Why we recommend this
+                      </h4>
+                      <ul className="space-y-3">
+                         <li className="flex items-start gap-3 text-xs font-bold text-brand-navy">
+                            <div className="w-1.5 h-1.5 bg-brand-green rounded-full mt-1.5 flex-shrink-0"></div>
+                            Matches your freezer + TV power needs perfectly.
+                         </li>
+                         <li className="flex items-start gap-3 text-xs font-bold text-brand-navy">
+                            <div className="w-1.5 h-1.5 bg-brand-green rounded-full mt-1.5 flex-shrink-0"></div>
+                            Optimized for daily outages in your area.
+                         </li>
+                         <li className="flex items-start gap-3 text-xs font-bold text-brand-navy">
+                            <div className="w-1.5 h-1.5 bg-brand-green rounded-full mt-1.5 flex-shrink-0"></div>
+                            Pays for itself in 18 months of fuel savings.
+                         </li>
+                      </ul>
                    </div>
 
                    {/* Components Grid (Like Rains Color Selection) */}
@@ -755,7 +1322,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
           </motion.div>
         )}
 
-        {/* Success */}
+       {/* Success */}
         {step === 'success' && (
           <motion.div 
             key="success"
@@ -764,22 +1331,50 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
             className="flex-1 flex flex-col items-center justify-center p-12 text-center"
           >
              <div className="w-24 h-24 bg-brand-green rounded-3xl flex items-center justify-center text-white mb-8 shadow-2xl shadow-green-500/30 rotate-12">
-                <Package className="w-12 h-12" />
+                <CheckCircle2 className="w-12 h-12" />
              </div>
-             <h2 className="text-3xl font-black text-brand-navy mb-4">Request Received!</h2>
+             <h2 className="text-3xl font-black text-brand-navy mb-4">Order Confirmed!</h2>
              <p className="text-slate-500 font-medium mb-12">
-               Your smart power analysis is logged. We'll call you shortly to confirm the setup details and delivery timeline.
+               Your smart power setup is being prepared. View your tracking code and pickup QR in your orders list.
              </p>
              <button 
-              onClick={() => setStep('hook')}
+              onClick={() => {
+                setStep('orders');
+                setUserProfile(prev => ({ ...prev, onboardingCompleted: true }));
+              }}
               className="btn-primary-mobile max-w-xs"
              >
-               Explore More
+               Track My Order
              </button>
           </motion.div>
         )}
 
       </AnimatePresence>
+
+      {/* Global Bottom Navigation */}
+      {['home', 'chat', 'profile', 'saved', 'orders'].includes(step) && (
+        <div className="fixed bottom-0 left-0 right-0 h-20 bg-white border-t border-slate-100 flex justify-around items-center px-4 z-50">
+           {[
+              { icon: HomeIcon, label: 'Home', target: 'home' },
+              { icon: MessageSquare, label: 'Expert', target: 'chat' },
+              { icon: ShoppingBag, label: 'Orders', target: 'orders' },
+              { icon: User, label: 'Profile', target: 'profile' }
+           ].map((nav, idx) => {
+              const isActive = step === nav.target;
+              return (
+                <button 
+                  key={idx}
+                  onClick={() => setStep(nav.target as any)}
+                  className={`flex flex-col items-center gap-1 flex-1 py-1 transition-all ${isActive ? 'text-brand-green' : 'text-slate-300'}`}
+                >
+                   <nav.icon className={`w-5 h-5 ${isActive ? 'fill-current opacity-20 absolute' : ''}`} />
+                   <nav.icon className="w-5 h-5 relative z-10" />
+                   <span className="text-[9px] font-black uppercase tracking-widest">{nav.label}</span>
+                </button>
+              );
+           })}
+        </div>
+      )}
     </div>
   );
 }
