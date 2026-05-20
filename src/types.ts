@@ -14,7 +14,8 @@ export type AppStep =
   | 'saved'
   | 'notifications'
   | 'support'
-  | 'savings';
+  | 'savings'
+  | 'addresses';
 
 export interface UserProfile {
   name: string;
@@ -23,6 +24,13 @@ export interface UserProfile {
   address: string;
   onboardingCompleted: boolean;
   savingsToDate: number;
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string; // e.g., 'Home', 'Office', 'Site 1'
+  address: string;
+  isDefault: boolean;
 }
 
 export interface Order {

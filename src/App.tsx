@@ -39,11 +39,14 @@ import {
   X,
   Star,
   Share2,
-  Clock
+  Clock,
+  Trash2,
+  Edit,
+  Plus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { processSolarQuery } from './services/geminiService';
-import { ChatMessage, OnboardingAnswers, AppStep, ProductSetup, Order, UserProfile } from './types';
+import { ChatMessage, OnboardingAnswers, AppStep, ProductSetup, Order, UserProfile, SavedAddress } from './types';
 
 // New Mock Categories for discovery
 const CATEGORY_TABS = ['For Home', 'For Business', 'Appliance Specific'];
@@ -126,6 +129,32 @@ export default function App() {
     }
   ]);
   const [savedSetups, setSavedSetups] = useState<ProductSetup[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([
+    {
+      id: 'addr-1',
+      label: 'Home',
+      address: '123 Victoria Island, Lagos',
+      isDefault: true
+    },
+    {
+      id: 'addr-2',
+      label: 'Office',
+      address: '45 Marina Road, Lagos Island, Lagos',
+      isDefault: false
+    },
+    {
+      id: 'addr-3',
+      label: 'Site 1',
+      address: 'Plot 12, Lekki Phase 1, Lagos',
+      isDefault: false
+    }
+  ]);
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [formLabel, setFormLabel] = useState('');
+  const [formAddress, setFormAddress] = useState('');
+  const [formIsDefault, setFormIsDefault] = useState(false);
+  const [checkoutAddress, setCheckoutAddress] = useState('123 Victoria Island, Lagos');
   const [activeTab, setActiveTab] = useState('Home');
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -253,6 +282,95 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
       if (exists) return { ...prev, loadPriority: prev.loadPriority.filter(v => v !== val) };
       return { ...prev, loadPriority: [...prev.loadPriority, val] };
     });
+  };
+
+  const handleSetDefaultAddress = (id: string) => {
+    setSavedAddresses(prev => prev.map(addr => {
+      const isTarget = addr.id === id;
+      if (isTarget) {
+        setUserProfile(prevUser => ({ ...prevUser, address: addr.address }));
+        setCheckoutAddress(addr.address);
+      }
+      return {
+        ...addr,
+        isDefault: isTarget
+      };
+    }));
+  };
+
+  const handleDeleteAddress = (id: string) => {
+    setSavedAddresses(prev => {
+      const target = prev.find(a => a.id === id);
+      const filtered = prev.filter(a => a.id !== id);
+      if (target?.isDefault && filtered.length > 0) {
+        filtered[0].isDefault = true;
+        setUserProfile(prevUser => ({ ...prevUser, address: filtered[0].address }));
+        setCheckoutAddress(filtered[0].address);
+      }
+      return filtered;
+    });
+  };
+
+  const handleSaveAddress = () => {
+    if (!formLabel.trim() || !formAddress.trim()) return;
+
+    if (editingAddressId) {
+      setSavedAddresses(prev => {
+        const updated = prev.map(addr => {
+          if (addr.id === editingAddressId) {
+            return {
+              ...addr,
+              label: formLabel.trim(),
+              address: formAddress.trim(),
+              isDefault: formIsDefault
+            };
+          }
+          return formIsDefault ? { ...addr, isDefault: false } : addr;
+        });
+
+        if (formIsDefault) {
+          setUserProfile(prevUser => ({ ...prevUser, address: formAddress.trim() }));
+          setCheckoutAddress(formAddress.trim());
+        } else {
+          const oldDefault = prev.find(a => a.id === editingAddressId)?.isDefault;
+          if (oldDefault && !formIsDefault) {
+             const firstCandidate = updated.find(a => a.id !== editingAddressId);
+             if (firstCandidate) {
+                firstCandidate.isDefault = true;
+                setUserProfile(prevUser => ({ ...prevUser, address: firstCandidate.address }));
+                setCheckoutAddress(firstCandidate.address);
+             }
+          }
+        }
+        return updated;
+      });
+    } else {
+      const newId = `addr-${Date.now()}`;
+      const newAddressObj: SavedAddress = {
+        id: newId,
+        label: formLabel.trim(),
+        address: formAddress.trim(),
+        isDefault: formIsDefault || savedAddresses.length === 0
+      };
+
+      setSavedAddresses(prev => {
+        const list = (formIsDefault || prev.length === 0)
+          ? prev.map(a => ({ ...a, isDefault: false }))
+          : prev;
+        return [...list, newAddressObj];
+      });
+
+      if (formIsDefault || savedAddresses.length === 0) {
+        setUserProfile(prev => ({ ...prev, address: formAddress.trim() }));
+        setCheckoutAddress(formAddress.trim());
+      }
+    }
+
+    setFormLabel('');
+    setFormAddress('');
+    setFormIsDefault(false);
+    setAddressFormOpen(false);
+    setEditingAddressId(null);
   };
 
   return (
@@ -588,6 +706,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                         {[
                            { icon: ShoppingBag, label: 'My Orders', target: 'orders', color: 'text-blue-500' },
                            { icon: Heart, label: 'Saved Setups', target: 'saved', color: 'text-rose-500' },
+                           { icon: MapPin, label: 'Saved Addresses', target: 'addresses', color: 'text-amber-600' },
                            { icon: History, label: 'Past Assessments', target: 'analytics', color: 'text-amber-500' },
                            { icon: TrendingDown, label: 'Savings Dashboard', target: 'savings', color: 'text-brand-green' }
                         ].map((link, idx) => (
@@ -837,6 +956,189 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                     ))}
                  </div>
                )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Saved Addresses Screen */}
+        {step === 'addresses' && (
+          <motion.div 
+            key="addresses"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            className="flex-1 flex flex-col pb-24 font-sans"
+          >
+            <header className="px-6 pt-12 pb-6 border-b border-slate-50 bg-white flex items-center justify-between sticky top-0 z-40">
+               <div className="flex items-center gap-4">
+                  <button onClick={() => { setStep('profile'); setAddressFormOpen(false); }} className="p-2 -ml-2 text-brand-navy hover:bg-slate-50 rounded-xl">
+                     <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <h1 className="text-2xl font-black text-brand-navy">Saved Addresses</h1>
+               </div>
+               {!addressFormOpen && (
+                 <button 
+                   onClick={() => {
+                     setEditingAddressId(null);
+                     setFormLabel('');
+                     setFormAddress('');
+                     setFormIsDefault(false);
+                     setAddressFormOpen(true);
+                   }}
+                   className="w-10 h-10 bg-brand-navy text-white rounded-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-md"
+                 >
+                    <Plus className="w-5 h-5" />
+                 </button>
+               )}
+            </header>
+
+            <div className="flex-1 overflow-y-auto no-scrollbar p-6 space-y-6">
+               {addressFormOpen && (
+                 <motion.div 
+                   initial={{ opacity: 0, y: 15 }} 
+                   animate={{ opacity: 1, y: 0 }}
+                   className="bg-white border-2 border-slate-100 rounded-3xl p-6 space-y-5 shadow-xl shadow-slate-900/5 mb-6"
+                 >
+                    <div className="flex justify-between items-center pb-2 border-b border-slate-50">
+                       <h3 className="font-extrabold text-brand-navy uppercase tracking-widest text-xs">
+                          {editingAddressId ? 'Edit Delivery Location' : 'New Delivery Location'}
+                       </h3>
+                       <button 
+                         onClick={() => setAddressFormOpen(false)}
+                         className="text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest"
+                       >
+                          Cancel
+                       </button>
+                    </div>
+
+                    <div className="space-y-4">
+                       <div className="space-y-1.5">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Address Label</label>
+                          <input 
+                            value={formLabel}
+                            onChange={(e) => setFormLabel(e.target.value)}
+                            placeholder="e.g. Home, Office, Warehouse"
+                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-brand-green/20 outline-none transition-all"
+                          />
+                          <div className="flex flex-wrap gap-2 pt-1">
+                             {['Home', 'Office', 'Warehouse', 'Site A', 'Lekki Flat'].map(preset => (
+                                <button 
+                                  key={preset}
+                                  type="button"
+                                  onClick={() => setFormLabel(preset)}
+                                  className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border ${formLabel === preset ? 'bg-brand-green border-brand-green text-white' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}
+                                >
+                                   {preset}
+                                </button>
+                             ))}
+                          </div>
+                       </div>
+
+                       <div className="space-y-1.5">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Full Street Address</label>
+                          <textarea 
+                            value={formAddress}
+                            onChange={(e) => setFormAddress(e.target.value)}
+                            placeholder="House No, Street Name, Area, City, State"
+                            className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-brand-green/20 outline-none transition-all resize-none h-24"
+                          />
+                       </div>
+
+                       <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                          <div className="space-y-0.5">
+                             <p className="text-xs font-black text-brand-navy uppercase tracking-widest">Set as default</p>
+                             <p className="text-[9px] text-slate-400 font-medium">Use primary address for checkout</p>
+                          </div>
+                          <input 
+                            type="checkbox" 
+                            checked={formIsDefault}
+                            onChange={(e) => setFormIsDefault(e.target.checked)}
+                            className="w-5 h-5 accent-brand-green cursor-pointer"
+                          />
+                       </div>
+                    </div>
+
+                    <button 
+                      onClick={handleSaveAddress}
+                      disabled={!formLabel.trim() || !formAddress.trim()}
+                      className="w-full bg-brand-navy text-white text-xs font-black uppercase tracking-widest py-4 rounded-2xl active:scale-[0.98] transition-all disabled:opacity-30 disabled:pointer-events-none shadow-lg shadow-brand-navy/10"
+                    >
+                       {editingAddressId ? 'Save Changes' : 'Add Address'}
+                    </button>
+                 </motion.div>
+               )}
+
+               <div className="space-y-4">
+                  {savedAddresses.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-center opacity-40">
+                       <MapPin className="w-16 h-16 mb-4 text-slate-300 animate-pulse" />
+                       <p className="font-black text-brand-navy uppercase tracking-widest">No saved addresses</p>
+                       <p className="text-xs text-slate-400 font-medium mt-1">Add details above for fast checkout delivery.</p>
+                    </div>
+                  ) : (
+                    savedAddresses.map(addr => (
+                      <div 
+                        key={addr.id}
+                        className={`p-6 bg-white border-2 rounded-3xl space-y-4 transition-all relative ${addr.isDefault ? 'border-brand-green/30 shadow-lg shadow-green-950/[0.04]' : 'border-slate-100 shadow-sm'}`}
+                      >
+                         <div className="flex justify-between items-start">
+                            <div className="flex items-center gap-2.5">
+                               <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${addr.isDefault ? 'bg-brand-green/10 text-brand-green' : 'bg-slate-100 text-slate-400'}`}>
+                                  <MapPin className="w-4 h-4" />
+                               </div>
+                               <div>
+                                  <div className="flex items-center gap-2">
+                                     <h3 className="font-black text-brand-navy uppercase tracking-widest text-sm">
+                                        {addr.label}
+                                     </h3>
+                                     {addr.isDefault && (
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-brand-green bg-brand-green/10 px-2 py-0.5 rounded-full">Primary</span>
+                                     )}
+                                  </div>
+                               </div>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                               <button 
+                                 type="button"
+                                 onClick={() => {
+                                   setEditingAddressId(addr.id);
+                                   setFormLabel(addr.label);
+                                   setFormAddress(addr.address);
+                                   setFormIsDefault(addr.isDefault);
+                                   setAddressFormOpen(true);
+                                 }}
+                                 className="p-2 text-slate-400 hover:text-brand-navy hover:bg-slate-50 rounded-lg transition-colors"
+                                 title="Edit"
+                               >
+                                  <Edit className="w-4.5 h-4.5" />
+                               </button>
+                               <button 
+                                 type="button"
+                                 onClick={() => handleDeleteAddress(addr.id)}
+                                 className="p-2 text-slate-400 hover:text-rose-500 hover:bg-slate-50 rounded-lg transition-colors"
+                                 title="Delete"
+                               >
+                                  <Trash2 className="w-4.5 h-4.5" />
+                               </button>
+                            </div>
+                         </div>
+
+                         <p className="text-xs text-slate-500 font-bold leading-relaxed pr-6">{addr.address}</p>
+
+                         {!addr.isDefault && (
+                            <button 
+                              type="button"
+                              onClick={() => handleSetDefaultAddress(addr.id)}
+                              className="text-[9px] font-black text-brand-green uppercase tracking-widest border border-brand-green/20 px-3 py-1.5 rounded-xl hover:bg-brand-green/5 active:scale-95 transition-all"
+                            >
+                               Set as Default Address
+                            </button>
+                         )}
+                      </div>
+                    ))
+                  )}
+               </div>
             </div>
           </motion.div>
         )}
@@ -1299,8 +1601,39 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
                         <input className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-brand-green/20 outline-none transition-all" placeholder="080XXXXXXXX" />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Delivery Address</label>
-                        <textarea className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-brand-green/20 outline-none transition-all resize-none h-24" placeholder="House no, Street, Area, City" />
+                        <div className="flex justify-between items-center ml-1">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Delivery Address</label>
+                          <button 
+                            type="button"
+                            onClick={() => setStep('addresses')}
+                            className="text-[10px] font-bold text-brand-green uppercase tracking-widest border-b border-brand-green"
+                          >
+                            Manage Addresses
+                          </button>
+                        </div>
+                        {savedAddresses.length > 0 && (
+                          <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
+                            {savedAddresses.map(addr => {
+                              const isActive = checkoutAddress === addr.address;
+                              return (
+                                <button
+                                  key={addr.id}
+                                  type="button"
+                                  onClick={() => setCheckoutAddress(addr.address)}
+                                  className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border whitespace-nowrap ${isActive ? 'bg-brand-green border-brand-green text-white' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}
+                                >
+                                  📍 {addr.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <textarea 
+                          value={checkoutAddress}
+                          onChange={(e) => setCheckoutAddress(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:ring-2 focus:ring-brand-green/20 outline-none transition-all resize-none h-24" 
+                          placeholder="House no, Street, Area, City" 
+                        />
                       </div>
                    </div>
                 </div>
@@ -1352,7 +1685,7 @@ I've prepared 3 Smart Match setups built for your specific usage. Would you like
       </AnimatePresence>
 
       {/* Global Bottom Navigation */}
-      {['home', 'chat', 'profile', 'saved', 'orders'].includes(step) && (
+      {['home', 'chat', 'profile', 'saved', 'orders', 'addresses'].includes(step) && (
         <div className="fixed bottom-0 left-0 right-0 h-20 bg-white border-t border-slate-100 flex justify-around items-center px-4 z-50">
            {[
               { icon: HomeIcon, label: 'Home', target: 'home' },
